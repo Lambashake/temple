@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DIY TAROT // 8-Bit Oracle</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #120c1c;
+    --panel: #1f1630;
+    --border: #7a5af8;
+    --gold: #ffd166;
+    --cyan: #4cc9f0;
+    --pink: #f72585;
+    --shadow-bg: #0a0610;
+    --text: #f4f1de;
+    --muted: #a39bb8;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background-image: 
+      radial-gradient(#2c1e4a 1px, transparent 1px),
+      radial-gradient(#2c1e4a 1px, #120c1c 1px);
+    background-size: 32px 32px;
+    background-position: 0 0, 16px 16px;
+  }
+
+  /* CRT Scanline overlay */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  h1, h2, h3, .pixel-font {
+    font-family: 'Press Start 2P', monospace;
+    line-height: 1.5;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1080px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 4px solid var(--border);
+    background: var(--panel);
+    padding: 12px 18px;
+    box-shadow: 6px 6px 0px #000;
+  }
+
+  .title-badge {
+    color: var(--gold);
+    font-size: 14px;
+    text-shadow: 2px 2px #000;
+  }
+
+  .btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    padding: 12px 16px;
+    background: var(--gold);
+    color: #120c1c;
+    border: 4px solid #fff;
+    box-shadow: 4px 4px 0px #000;
+    cursor: pointer;
+    transition: transform 0.05s;
+    text-transform: uppercase;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: #ffe08a;
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0px #000;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0px #000;
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background: var(--cyan);
+    color: #0b0914;
+  }
+
+  .btn-pink {
+    background: var(--pink);
+    color: #fff;
+  }
+
+  /* Dialogue / Instruction Box */
+  .dialogue-box {
+    width: 100%;
+    background: var(--panel);
+    border: 4px solid #fff;
+    box-shadow: 6px 6px 0px #000;
+    padding: 16px 20px;
+    min-height: 115px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .dialogue-header {
+    display: flex;
+    justify-content: space-between;
+    color: var(--cyan);
+    font-size: 11px;
+  }
+
+  .dialogue-text {
+    font-size: 22px;
+    line-height: 1.35;
+    color: var(--text);
+  }
+
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  /* Interactive Stage (Drawing / Dice / Shadow Selection) */
+  .stage-area {
+    width: 100%;
+    min-height: 250px;
+    background: rgba(15, 10, 26, 0.85);
+    border: 4px dashed var(--border);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .draw-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 28px;
+  }
+
+  /* Tarot Card Component */
+  .tarot-card {
+    width: 136px;
+    background: #241938;
+    border: 4px solid var(--gold);
+    box-shadow: 5px 5px 0px #000;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.15s, border-color 0.15s;
+    position: relative;
+  }
+
+  .tarot-card.selectable {
+    cursor: pointer;
+  }
+
+  .tarot-card.selectable:hover {
+    transform: translateY(-8px);
+    border-color: var(--cyan);
+    box-shadow: 5px 13px 0px #000;
+  }
+
+  .tarot-card.handmade {
+    background: #f4ebd0;
+    border-color: var(--pink);
+    color: #1e1826;
+  }
+
+  .tarot-card.shadow-card {
+    border-color: #9d4edd;
+    background: #140b24;
+  }
+
+  .card-num {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: var(--muted);
+    width: 100%;
+    text-align: center;
+  }
+
+  .tarot-card.handmade .card-num {
+    color: #6b5b4b;
+  }
+
+  canvas.pixel-art {
+    width: 96px;
+    height: 128px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    border: 2px solid #000;
+    background: #120c1c;
+  }
+
+  .tarot-card.handmade canvas.pixel-art {
+    background: #fffdf7;
+  }
+
+  .card-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    text-align: center;
+    line-height: 1.35;
+    min-height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Spread Mat */
+  .mat-wrapper {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    gap: 16px;
+  }
+
+  @media (max-width: 860px) {
+    .mat-wrapper {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .main-spread {
+    background: var(--panel);
+    border: 4px solid var(--border);
+    box-shadow: 6px 6px 0px #000;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .spread-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .slot-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: var(--gold);
+    text-align: center;
+  }
+
+  .slot-label.bridge {
+    color: var(--pink);
+  }
+
+  .empty-slot {
+    width: 136px;
+    height: 196px;
+    border: 3px dashed #4a3a6b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #5d4b82;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    text-align: center;
+    padding: 8px;
+  }
+
+  .empty-slot.small {
+    width: 118px;
+    height: 178px;
+  }
+
+  .tarot-card.compact {
+    width: 118px;
+    padding: 6px;
+  }
+
+  .tarot-card.compact canvas.pixel-art {
+    width: 80px;
+    height: 108px;
+  }
+
+  .shadow-realm {
+    background: var(--shadow-bg);
+    border: 4px solid #5a189a;
+    box-shadow: 6px 6px 0px #000;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .shadow-realm h3 {
+    font-size: 10px;
+    color: #c77dff;
+    margin: 0;
+    text-align: center;
+  }
+
+  .shadow-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-back {
+    width: 104px;
+    height: 144px;
+    background: repeating-linear-gradient(
+      45deg,
+      #240046,
+      #240046 8px,
+      #3c096c 8px,
+      #3c096c 16px
+    );
+    border: 4px solid #9d4edd;
+    box-shadow: 4px 4px 0px #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #e0aaff;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .card-back:hover {
+    border-color: var(--gold);
+    transform: scale(1.04);
+  }
+
+  /* Dice */
+  .dice-box {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .die {
+    width: 64px;
+    height: 64px;
+    background: #fff;
+    color: #120c1c;
+    border: 4px solid var(--gold);
+    box-shadow: 4px 4px 0px #000;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Modal (Book of Interpretations & Compendium) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 500;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 780px;
+    max-height: 85vh;
+    background: var(--panel);
+    border: 4px solid var(--gold);
+    box-shadow: 8px 8px 0px #000;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .modal-header {
+    padding: 14px 18px;
+    background: #140d21;
+    border-bottom: 4px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .modal-body {
+    padding: 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .guide-entry {
+    display: flex;
+    gap: 16px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 2px solid var(--border);
+    padding: 12px;
+    align-items: flex-start;
+  }
+
+  .guide-info h4 {
+    margin: 0 0 6px 0;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    color: var(--gold);
+  }
+
+  .guide-role {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: var(--cyan);
+    margin-bottom: 8px;
+  }
+
+  .compendium-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 12px;
+  }
+
+  .note-input {
+    width: 100%;
+    background: #0d0817;
+    border: 2px solid var(--cyan);
+    color: var(--text);
+    font-family: 'VT323', monospace;
+    font-size: 19px;
+    padding: 8px;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="title-badge" id="headerTitle">✦ DIY TAROT // 8-BIT EDITION ✦</div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-secondary" onclick="openCompendium()">78 CARDS</button>
+      <button class="btn btn-pink" onclick="resetGame()">NEW GAME</button>
+    </div>
+  </header>
+
+  <div class="dialogue-box">
+    <div class="dialogue-header">
+      <span id="stepLabel">STAGE 0 // WELCOME</span>
+      <span id="deckCounter">DECK: 78 CARDS</span>
+    </div>
+    <div class="dialogue-text" id="dialogueText"></div>
+    <div class="action-bar" id="actionBar"></div>
+  </div>
+
+  <div class="stage-area" id="stageArea"></div>
+
+  <div class="mat-wrapper" id="matWrapper" style="display:none;">
+    <div class="main-spread">
+      <div class="pixel-font" style="font-size:10px; color:var(--cyan);">DESTINY TIMELINE</div>
+      <div class="spread-grid">
+        <div class="slot">
+          <div class="slot-label">PAST</div>
+          <div id="slotPast"><div class="empty-slot">EMPTY</div></div>
+        </div>
+        <div class="slot">
+          <div class="slot-label bridge">GROWTH I<br>(2D6)</div>
+          <div id="slotBridge1"><div class="empty-slot small">HANDMADE<br>DECK</div></div>
+        </div>
+        <div class="slot">
+          <div class="slot-label">PRESENT</div>
+          <div id="slotPresent"><div class="empty-slot">EMPTY</div></div>
+        </div>
+        <div class="slot">
+          <div class="slot-label bridge">GROWTH II<br>(2D6)</div>
+          <div id="slotBridge2"><div class="empty-slot small">HANDMADE<br>DECK</div></div>
+        </div>
+        <div class="slot">
+          <div class="slot-label">FUTURE</div>
+          <div id="slotFuture"><div class="empty-slot">EMPTY</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="shadow-realm">
+      <h3>SHADOW REALM</h3>
+      <div id="shadowZone" class="shadow-stack">
+        <div style="color:var(--muted); font-size:17px; text-align:center;">Rejected cards gather here...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal for Guidebook & Full 78-Card Gallery -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="pixel-font" style="font-size:11px; color:var(--gold);" id="modalTitle">THE GUIDEBOOK</span>
+      <button class="btn btn-pink" style="padding:6px 10px;" onclick="closeModal()">X</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// CUSTOMIZE YOUR FRIEND'S NAME HERE!
+// ==========================================
+const FRIEND_NAME = "PLAYER 1"; 
+
+// ==========================================
+// 1. RETRO CHIPTUNE SOUND ENGINE (Web Audio)
+// ==========================================
+const AudioEngine = (() => {
+  let ctx = null;
+  function init() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  function tone(freq, dur = 0.08, type = 'square', delay = 0) {
+    try {
+      init();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(0.06, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + dur);
+    } catch (e) {}
+  }
+  return {
+    click: () => tone(520, 0.06, 'square'),
+    shuffle: () => {
+      [220, 330, 280, 440, 360].forEach((f, i) => tone(f, 0.05, 'triangle', i * 0.04));
+    },
+    pick: () => {
+      tone(440, 0.08, 'square', 0);
+      tone(660, 0.14, 'square', 0.08);
+    },
+    shadow: () => {
+      tone(220, 0.12, 'sawtooth', 0);
+      tone(165, 0.2, 'sawtooth', 0.1);
+    },
+    dice: () => {
+      [300, 500, 400, 600, 350, 700].forEach((f, i) => tone(f, 0.04, 'square', i * 0.045));
+    },
+    fanfare: () => {
+      [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => tone(f, 0.15, 'square', i * 0.1));
+    }
+  };
+})();
+
+// ==========================================
+// 2. COMPLETE 78-CARD TAROT DATABASE
+// ==========================================
+const MAJOR_ARCANA = [
+  { num: "0", name: "THE FOOL", motif: "fool", meaning: "A leap of faith, fresh beginnings, untamed curiosity, and stepping onto a brand-new path with an open heart." },
+  { num: "I", name: "THE MAGICIAN", motif: "magician", meaning: "Resourcefulness, willpower, and turning raw ideas into reality using the tools already in your hands." },
+  { num: "II", name: "THE HIGH PRIESTESS", motif: "priestess", meaning: "Intuition, quiet inner knowing, mystery, and listening to the unspoken truths beneath the surface." },
+  { num: "III", name: "THE EMPRESS", motif: "empress", meaning: "Abundance, creative blossoming, warmth, nurturing growth, and celebrating sensory beauty." },
+  { num: "IV", name: "THE EMPEROR", motif: "emperor", meaning: "Structure, steady foundations, personal authority, and building lasting order out of chaos." },
+  { num: "V", name: "THE HIEROPHANT", motif: "hierophant", meaning: "Shared wisdom, mentorship, tradition, and finding meaning through community or ritual." },
+  { num: "VI", name: "THE LOVERS", motif: "lovers", meaning: "Deep alignment, heartfelt choices, connection, and harmonizing dualities within yourself or with others." },
+  { num: "VII", name: "THE CHARIOT", motif: "chariot", meaning: "Focused momentum, determination, steering opposing forces toward a clear triumph." },
+  { num: "VIII", name: "STRENGTH", motif: "strength", meaning: "Gentle courage, emotional resilience, patience, and taming wild inner doubts with compassion." },
+  { num: "IX", name: "THE HERMIT", motif: "hermit", meaning: "Soul-searching, intentional solitude, carrying your own lantern of truth through quiet reflection." },
+  { num: "X", name: "WHEEL OF FORTUNE", motif: "wheel", meaning: "Turning points, cosmic cycles, serendipity, and embracing inevitable change with grace." },
+  { num: "XI", name: "JUSTICE", motif: "justice", meaning: "Clarity, fairness, accountability, and weighing actions honestly to restore inner equilibrium." },
+  { num: "XII", name: "THE HANGED MAN", motif: "hanged", meaning: "A willing pause, radical new perspectives, surrender, and seeing the world upside-down." },
+  { num: "XIII", name: "DEATH", motif: "death", meaning: "Profound metamorphosis, shedding an outdated chapter, and clearing fertile ground for rebirth." },
+  { num: "XIV", name: "TEMPERANCE", motif: "temperance", meaning: "Alchemy, patient blending, moderation, and finding your steady middle rhythm." },
+  { num: "XV", name: "THE DEVIL", motif: "devil", meaning: "Shadow attachments, tempting loops, and realizing the chains holding you can be slipped off anytime." },
+  { num: "XVI", name: "THE TOWER", motif: "tower", meaning: "Sudden breakthrough, lightning-bolt truth, and toppling fragile illusions so real foundations can stand." },
+  { num: "XVII", name: "THE STAR", motif: "star", meaning: "Renewed hope, quiet healing, cosmic inspiration, and guiding light after a storm." },
+  { num: "XVIII", name: "THE MOON", motif: "moon", meaning: "Dreams, subconscious tides, navigating uncertainty, and trusting instinct when the path is misty." },
+  { num: "XIX", name: "THE SUN", motif: "sun", meaning: "Radiant joy, vitality, warmth, clarity, and unapologetic celebration of being alive." },
+  { num: "XX", name: "JUDGEMENT", motif: "judgement", meaning: "Awakening, answering an inner calling, forgiveness, and rising into a clearer version of yourself." },
+  { num: "XXI", name: "THE WORLD", motif: "world", meaning: "Wholeness, completion of a major cycle, integration, and dancing at the center of your own universe." }
+];
+
+const SUITS = [
+  {
+    suit: "WANDS",
+    element: "Fire & Passion",
+    domain: "creativity, ambition, bold action, and restless inspiration"
+  },
+  {
+    suit: "CUPS",
+    element: "Water & Heart",
+    domain: "emotion, friendship, intuition, love, and inner dreams"
+  },
+  {
+    suit: "SWORDS",
+    element: "Air & Mind",
+    domain: "truth, clarity, tough decisions, intellect, and cutting through noise"
+  },
+  {
+    suit: "PENTACLES",
+    element: "Earth & Craft",
+    domain: "tangible growth, craft, stability, body, and everyday magic"
+  }
+];
+
+const RANKS = [
+  { r: 1, label: "ACE", theme: "A pure seed and brand-new spark of" },
+  { r: 2, label: "TWO", theme: "Balance, choice, and budding partnership in" },
+  { r: 3, label: "THREE", theme: "Expansion, collaboration, and early momentum in" },
+  { r: 4, label: "FOUR", theme: "Rest, consolidation, and protective boundaries around" },
+  { r: 5, label: "FIVE", theme: "Friction, growing pains, and a call to adapt within" },
+  { r: 6, label: "SIX", theme: "Harmony, generosity, and nostalgic grace in" },
+  { r: 7, label: "SEVEN", theme: "Courageous reflection, standing your ground, and testing" },
+  { r: 8, label: "EIGHT", theme: "Swift movement, focused dedication, and mastery of" },
+  { r: 9, label: "NINE", theme: "Resilience, near-completion, and hard-won wisdom in" },
+  { r: 10, label: "TEN", theme: "Culmination, full weight, and legacy-level fulfillment of" },
+  { r: 11, label: "PAGE", theme: "A curious student and playful messenger exploring" },
+  { r: 12, label: "KNIGHT", theme: "A bold adventurer charging forward in pursuit of" },
+  { r: 13, label: "QUEEN", theme: "Warm, intuitive mastery and inward nurturing of" },
+  { r: 14, label: "KING", theme: "Seasoned leadership, calm command, and outward mastery of" }
+];
+
+function buildFullDeck() {
+  const cards = [];
+  MAJOR_ARCANA.forEach((m, idx) => {
+    cards.push({
+      id: `major_${idx}`,
+      num: m.num,
+      name: m.name,
+      type: "MAJOR",
+      suit: "MAJOR",
+      rank: idx,
+      motif: m.motif,
+      meaning: m.meaning
+    });
+  });
+
+  SUITS.forEach(s => {
+    RANKS.forEach(rk => {
+      cards.push({
+        id: `${s.suit}_${rk.r}`,
+        num: rk.label,
+        name: `${rk.label} OF ${s.suit}`,
+        type: "MINOR",
+        suit: s.suit,
+        rank: rk.r,
+        motif: s.suit.toLowerCase(),
+        meaning: `${rk.theme} ${s.domain} (${s.element}).`
+      });
+    });
+  });
+  return cards;
+}
+
+const ALL_78_CARDS = buildFullDeck();
+
+// ==========================================
+// 3. PROCEDURAL 8-BIT PIXEL ART RENDERER
+// ==========================================
+// Renders crisp 24x32 pixel grids scaled cleanly onto canvas
+function drawCardPixelArt(canvas, card, isHandmade = false) {
+  const ctx = canvas.getContext('2d');
+  const W = 24, H = 32;
+  ctx.clearRect(0, 0, W, H);
+
+  const px = (x, y, color) => {
+    if (x < 0 || x >= W || y < 0 || y >= H) return;
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+  };
+  const rect = (x, y, w, h, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+  };
+
+  // Handmade deck uses sketchy ink/crayon aesthetic on cream paper
+  const palette = isHandmade ? {
+    bg: "#fcf6e3",
+    border: "#d9534f",
+    gold: "#e07a5f",
+    cyan: "#3d5a80",
+    pink: "#d9534f",
+    green: "#588157",
+    white: "#2b2d42",
+    purple: "#6d597a"
+  } : {
+    bg: "#160f29",
+    border: "#4cc9f0",
+    gold: "#ffd166",
+    cyan: "#4cc9f0",
+    pink: "#f72585",
+    green: "#06d6a0",
+    white: "#f8f9fa",
+    purple: "#9d4edd"
+  };
+
+  rect(0, 0, W, H, palette.bg);
+  // Inner pixel frame
+  rect(1, 1, W - 2, 1, palette.border);
+  rect(1, H - 2, W - 2, 1, palette.border);
+  rect(1, 1, 1, H - 2, palette.border);
+  rect(W - 2, 1, 1, H - 2, palette.border);
+
+  // Corner sparkles
+  px(3, 3, palette.gold);
+  px(W - 4, 3, palette.gold);
+  px(3, H - 4, palette.gold);
+  px(W - 4, H - 4, palette.gold);
+
+  if (card.type === "MAJOR") {
+    drawMajorMotif(px, rect, card.motif, palette);
+  } else {
+    drawMinorMotif(px, rect, card.suit, card.rank, palette);
+  }
+
+  // Handmade pencil/crayon doodle accents for the second deck
+  if (isHandmade) {
+    px(4, 27, "#e07a5f"); px(5, 26, "#e07a5f"); px(6, 27, "#e07a5f");
+    px(17, 4, "#3d5a80"); px(18, 5, "#3d5a80");
+  }
+}
+
+function drawMajorMotif(px, rect, motif, p) {
+  switch (motif) {
+    case "fool": // Cliff, sun, traveler with pack
+      rect(15, 4, 4, 4, p.gold);
+      rect(3, 22, 10, 7, p.purple);
+      rect(9, 13, 3, 3, p.white);
+      rect(8, 16, 5, 6, p.cyan);
+      rect(6, 15, 2, 3, p.pink);
+      px(13, 12, p.gold);
+      break;
+    case "magician": // Infinity sign, wand, table with 4 elements
+      rect(8, 5, 3, 2, p.gold); rect(13, 5, 3, 2, p.gold); px(11, 6, p.gold); px(12, 6, p.gold);
+      rect(10, 9, 4, 4, p.white);
+      rect(9, 13, 6, 8, p.pink);
+      rect(6, 11, 2, 5, p.gold);
+      rect(5, 22, 14, 2, p.cyan);
+      px(7, 21, p.gold); px(10, 21, p.cyan); px(13, 21, p.white); px(16, 21, p.green);
+      break;
+    case "priestess": // Twin pillars + crescent moon
+      rect(4, 7, 3, 19, p.white);
+      rect(17, 7, 3, 19, p.purple);
+      rect(10, 6, 4, 4, p.gold); rect(11, 6, 3, 3, p.bg);
+      rect(9, 13, 6, 12, p.cyan);
+      rect(10, 10, 4, 3, p.white);
+      break;
+    case "empress": // Crown, heart shield, lush greenery
+      rect(8, 6, 8, 2, p.gold); px(8, 5, p.gold); px(11, 5, p.gold); px(15, 5, p.gold);
+      rect(9, 10, 6, 11, p.pink);
+      rect(6, 22, 12, 5, p.green);
+      px(8, 23, p.gold); px(14, 24, p.gold);
+      break;
+    case "emperor": // Stone throne, crown, orb & scepter
+      rect(5, 8, 14, 18, p.pink);
+      rect(8, 10, 8, 14, p.purple);
+      rect(9, 6, 6, 2, p.gold);
+      rect(10, 12, 4, 8, p.white);
+      px(6, 14, p.gold); px(17, 14, p.cyan);
+      break;
+    case "hierophant": // Triple crown & crossed keys
+      rect(10, 5, 4, 5, p.gold);
+      rect(8, 11, 8, 11, p.pink);
+      rect(11, 11, 2, 11, p.white);
+      px(8, 24, p.gold); px(10, 25, p.gold); px(15, 24, p.gold); px(13, 25, p.gold);
+      break;
+    case "lovers": // Angelic sun above two figures
+      rect(10, 4, 4, 4, p.gold);
+      rect(6, 14, 4, 10, p.cyan);
+      rect(14, 14, 4, 10, p.pink);
+      rect(11, 16, 2, 2, p.gold);
+      break;
+    case "chariot": // Armored canopy + twin sphinxes
+      rect(7, 6, 10, 3, p.cyan);
+      rect(8, 9, 8, 9, p.gold);
+      rect(5, 20, 5, 5, p.white);
+      rect(14, 20, 5, 5, p.purple);
+      break;
+    case "strength": // Infinity, figure & golden lion
+      rect(9, 5, 6, 2, p.gold);
+      rect(7, 10, 4, 12, p.white);
+      rect(11, 14, 7, 8, p.gold);
+      rect(15, 13, 4, 5, p.pink);
+      break;
+    case "hermit": // Cloaked figure + glowing star lantern
+      rect(9, 7, 5, 19, p.purple);
+      rect(10, 9, 3, 3, p.white);
+      rect(15, 11, 3, 4, p.gold);
+      px(16, 12, p.white);
+      break;
+    case "wheel": // Cosmic golden wheel
+      rect(7, 9, 10, 12, p.gold);
+      rect(9, 11, 6, 8, p.bg);
+      rect(11, 9, 2, 12, p.gold);
+      rect(7, 14, 10, 2, p.gold);
+      px(5, 6, p.cyan); px(18, 6, p.cyan); px(5, 23, p.pink); px(18, 23, p.pink);
+      break;
+    case "justice": // Sword & balanced scales
+      rect(11, 5, 2, 18, p.cyan);
+      rect(8, 10, 8, 2, p.gold);
+      rect(6, 13, 3, 2, p.gold);
+      rect(15, 13, 3, 2, p.gold);
+      rect(9, 16, 6, 9, p.pink);
+      break;
+    case "hanged": // T-tree & inverted luminous figure
+      rect(5, 5, 14, 2, p.green);
+      rect(11, 5, 2, 22, p.green);
+      rect(9, 10, 6, 8, p.cyan);
+      rect(10, 19, 4, 4, p.gold);
+      break;
+    case "death": // White rose & armored silhouette
+      rect(8, 7, 8, 15, p.white);
+      rect(10, 9, 4, 4, p.bg);
+      px(11, 10, p.pink); px(12, 10, p.pink);
+      rect(6, 22, 12, 4, p.purple);
+      rect(16, 6, 2, 18, p.cyan);
+      break;
+    case "temperance": // Winged figure pouring water between cups
+      rect(5, 10, 4, 6, p.white);
+      rect(15, 10, 4, 6, p.white);
+      rect(9, 8, 6, 16, p.cyan);
+      rect(7, 15, 2, 3, p.gold);
+      rect(15, 18, 2, 3, p.gold);
+      rect(9, 16, 6, 2, p.cyan);
+      break;
+    case "devil": // Horned silhouette, inverted torch & chains
+      rect(9, 6, 2, 3, p.pink); rect(13, 6, 2, 3, p.pink);
+      rect(8, 9, 8, 10, p.purple);
+      px(10, 11, p.gold); px(13, 11, p.gold);
+      rect(6, 21, 4, 5, p.cyan); rect(14, 21, 4, 5, p.cyan);
+      rect(10, 22, 4, 1, p.gold);
+      break;
+    case "tower": // Cracked tower struck by lightning
+      rect(8, 9, 8, 18, p.purple);
+      rect(8, 7, 3, 2, p.gold);
+      px(14, 5, p.gold); px(13, 6, p.gold); px(15, 7, p.gold); px(13, 8, p.gold);
+      rect(11, 14, 2, 4, p.pink);
+      break;
+    case "star": // Giant 8-pointed star & shimmering pool
+      rect(11, 5, 2, 10, p.gold);
+      rect(7, 9, 10, 2, p.gold);
+      rect(9, 7, 6, 6, p.white);
+      rect(4, 22, 16, 5, p.cyan);
+      px(7, 20, p.cyan); px(16, 20, p.cyan);
+      break;
+    case "moon": // Crescent moon, twin towers & howling dog/wolf
+      rect(9, 5, 6, 6, p.gold); rect(11, 6, 4, 4, p.bg);
+      rect(4, 14, 3, 12, p.purple);
+      rect(17, 14, 3, 12, p.purple);
+      rect(9, 20, 6, 5, p.cyan);
+      break;
+    case "sun": // Radiant smiling sun & sunflowers
+      rect(8, 6, 8, 8, p.gold);
+      px(11, 4, p.gold); px(11, 15, p.gold); px(6, 9, p.gold); px(17, 9, p.gold);
+      rect(5, 22, 14, 5, p.green);
+      rect(7, 19, 3, 3, p.pink);
+      rect(14, 19, 3, 3, p.pink);
+      break;
+    case "judgement": // Golden trumpet from clouds
+      rect(6, 5, 12, 4, p.white);
+      rect(11, 9, 2, 7, p.gold);
+      rect(9, 15, 6, 2, p.gold);
+      rect(7, 20, 3, 6, p.cyan);
+      rect(14, 20, 3, 6, p.pink);
+      break;
+    case "world": // Laurel wreath + cosmic dancer
+      rect(6, 6, 12, 2, p.green);
+      rect(6, 24, 12, 2, p.green);
+      rect(5, 8, 2, 16, p.green);
+      rect(17, 8, 2, 16, p.green);
+      rect(10, 10, 4, 11, p.pink);
+      rect(8, 13, 8, 2, p.gold);
+      break;
+  }
+}
+
+function drawMinorMotif(px, rect, suit, rank, p) {
+  // Draw suit emblem + rank pips/crown
+  const drawWand = (cx, cy) => {
+    rect(cx, cy - 4, 2, 9, p.gold);
+    px(cx - 1, cy - 3, p.green);
+    px(cx + 2, cy - 1, p.green);
+  };
+  const drawCup = (cx, cy) => {
+    rect(cx - 2, cy - 3, 6, 4, p.gold);
+    rect(cx, cy + 1, 2, 3, p.gold);
+    rect(cx - 1, cy + 4, 4, 1, p.gold);
+    rect(cx - 1, cy - 3, 4, 1, p.cyan);
+  };
+  const drawSword = (cx, cy) => {
+    rect(cx, cy - 5, 2, 8, p.cyan);
+    rect(cx - 2, cy + 3, 6, 1, p.gold);
+    rect(cx, cy + 4, 2, 2, p.pink);
+  };
+  const drawPentacle = (cx, cy) => {
+    rect(cx - 2, cy - 2, 6, 6, p.gold);
+    rect(cx - 1, cy - 1, 4, 4, p.bg);
+    px(cx, cy, p.green); px(cx + 1, cy + 1, p.green);
+  };
+
+  const drawEmblem = suit === "WANDS" ? drawWand :
+                     suit === "CUPS" ? drawCup :
+                     suit === "SWORDS" ? drawSword : drawPentacle;
+
+  // Court Cards (11-14) get a crown/helmet + emblem
+  if (rank >= 11) {
+    const crownColor = rank === 14 ? p.gold : rank === 13 ? p.pink : rank === 12 ? p.cyan : p.green;
+    rect(7, 6, 10, 3, crownColor);
+    px(7, 5, crownColor); px(11, 5, crownColor); px(16, 5, crownColor);
+    drawEmblem(11, 17);
+    return;
+  }
+
+  // Ace (1): Giant central emblem with aura
+  if (rank === 1) {
+    rect(6, 9, 12, 14, p.purple);
+    drawEmblem(11, 15);
+    return;
+  }
+
+  // Numbered cards (2-10): Arrange pips cleanly across the card
+  const coords = [];
+  const cols = rank <= 3 ? [11] : [7, 15];
+  const perCol = Math.ceil(rank / cols.length);
+  for (let i = 0; i < rank; i++) {
+    const colIdx = rank <= 3 ? 0 : i % 2;
+    const rowIdx = rank <= 3 ? i : Math.floor(i / 2);
+    const yStart = perCol <= 2 ? 10 : perCol === 3 ? 8 : 6;
+    const yStep = perCol <= 2 ? 10 : perCol === 3 ? 7 : 5;
+    coords.push([cols[colIdx], yStart + rowIdx * yStep]);
+  }
+  coords.forEach(([x, y]) => drawEmblem(x, y));
+}
+
+// ==========================================
+// 4. GAME STATE & DIY TAROT RULES ENGINE
+// ==========================================
+let state = {
+  stage: "INTRO", // INTRO, PAST, PRESENT, FUTURE, SHADOW_PICK, DICE_1, DICE_2, COMPLETE
+  deck1: [],
+  deck2: [],
+  drawnPair: [],
+  past: null,
+  present: null,
+  future: null,
+  shadowPool: [],
+  chosenShadow: null,
+  bridge1: null,
+  bridge2: null,
+  lastRoll: null,
+  notes: {}
+};
+
+function shuffle(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function createCardElement(card, { selectable = false, onClick = null, compact = false, handmade = false, shadow = false } = {}) {
+  const div = document.createElement('div');
+  div.className = `tarot-card ${selectable ? 'selectable' : ''} ${compact ? 'compact' : ''} ${handmade ? 'handmade' : ''} ${shadow ? 'shadow-card' : ''}`;
+  if (selectable && onClick) {
+    div.onclick = onClick;
+  }
+
+  const numEl = document.createElement('div');
+  numEl.className = 'card-num';
+  numEl.textContent = handmade ? `HANDMADE • ${card.num}` : card.num;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 24;
+  canvas.height = 32;
+  canvas.className = 'pixel-art';
+  drawCardPixelArt(canvas, card, handmade);
+
+  const titleEl = document.createElement('div');
+  titleEl.className = 'card-title';
+  titleEl.textContent = card.name;
+
+  div.appendChild(numEl);
+  div.appendChild(canvas);
+  div.appendChild(titleEl);
+  return div;
+}
+
+function resetGame() {
+  AudioEngine.click();
+  state = {
+    stage: "INTRO",
+    deck1: shuffle(ALL_78_CARDS),
+    deck2: shuffle(ALL_78_CARDS),
+    drawnPair: [],
+    past: null,
+    present: null,
+    future: null,
+    shadowPool: [],
+    chosenShadow: null,
+    bridge1: null,
+    bridge2: null,
+    lastRoll: null,
+    notes: {}
+  };
+  document.getElementById('headerTitle').textContent = `✦ DIY TAROT FOR ${FRIEND_NAME} ✦`;
+  render();
+}
+
+function startJourney() {
+  AudioEngine.shuffle();
+  state.deck1 = shuffle(state.deck1);
+  state.drawnPair = [state.deck1.pop(), state.deck1.pop()];
+  state.stage = "PAST";
+  render();
+}
+
+function chooseFromPair(chosenIndex) {
+  AudioEngine.pick();
+  const chosen = state.drawnPair[chosenIndex];
+  const rejected = state.drawnPair[chosenIndex === 0 ? 1 : 0];
+  state.shadowPool.push(rejected);
+
+  if (state.stage === "PAST") {
+    state.past = chosen;
+    AudioEngine.shuffle();
+    state.deck1 = shuffle(state.deck1);
+    state.drawnPair = [state.deck1.pop(), state.deck1.pop()];
+    state.stage = "PRESENT";
+  } else if (state.stage === "PRESENT") {
+    state.present = chosen;
+    AudioEngine.shuffle();
+    state.deck1 = shuffle(state.deck1);
+    state.drawnPair = [state.deck1.pop(), state.deck1.pop()];
+    state.stage = "FUTURE";
+  } else if (state.stage === "FUTURE") {
+    state.future = chosen;
+    state.drawnPair = [];
+    // Shuffle the 3 shadow realm cards
+    state.shadowPool = shuffle(state.shadowPool);
+    state.stage = "SHADOW_PICK";
+  }
+  render();
+}
+
+function pickShadowCard(idx) {
+  AudioEngine.shadow();
+  state.chosenShadow = state.shadowPool[idx];
+  // Shuffle the second (Handmade) deck before rolling dice
+  state.deck2 = shuffle(state.deck2);
+  state.stage = "DICE_1";
+  render();
+}
+
+function rollTwoDice() {
+  AudioEngine.dice();
+  const d1 = Math.floor(Math.random() * 6) + 1;
+  const d2 = Math.floor(Math.random() * 6) + 1;
+  const total = d1 + d2;
+  state.lastRoll = { d1, d2, total };
+
+  // Rule: "if your die add up to 10, pick up the 10th card from the second deck" (1-indexed -> index total - 1)
+  const pickedCard = state.deck2.splice(total - 1, 1)[0];
+
+  if (state.stage === "DICE_1") {
+    state.bridge1 = pickedCard;
+    state.stage = "DICE_2";
+  } else if (state.stage === "DICE_2") {
+    state.bridge2 = pickedCard;
+    state.stage = "COMPLETE";
+    setTimeout(() => AudioEngine.fanfare(), 250);
+  }
+  render();
+}
+
+function render() {
+  const stepLabel = document.getElementById('stepLabel');
+  const deckCounter = document.getElementById('deckCounter');
+  const dialogueText = document.getElementById('dialogueText');
+  const actionBar = document.getElementById('actionBar');
+  const stageArea = document.getElementById('stageArea');
+  const matWrapper = document.getElementById('matWrapper');
+
+  actionBar.innerHTML = "";
+  stageArea.innerHTML = "";
+  deckCounter.textContent = state.stage.startsWith("DICE")
+    ? `HANDMADE DECK: ${state.deck2.length} CARDS`
+    : `MAIN DECK: ${state.deck1.length} CARDS`;
+
+  matWrapper.style.display = state.stage === "INTRO" ? "none" : "grid";
+
+  if (state.stage === "INTRO") {
+    stepLabel.textContent = "STAGE 0 // WELCOME";
+    dialogueText.innerHTML = `Welcome to <strong>DIY Tarot</strong>, ${FRIEND_NAME}. While the future might be as random as a shuffle of cards, DIY Tarot hands you the reins to shape your own destiny. To choose. To become. Remember: in this game of life, only the welcoming are victorious.`;
+    
+    const startBtn = document.createElement('button');
+    startBtn.className = 'btn';
+    startBtn.textContent = "SHUFFLE & BEGIN ▶";
+    startBtn.onclick = startJourney;
+    actionBar.appendChild(startBtn);
+
+    stageArea.innerHTML = `
+      <div class="pixel-font" style="font-size:12px; color:var(--gold); text-align:center;">HOW IT WORKS</div>
+      <div style="max-width:650px; text-align:center; color:var(--muted); line-height:1.4;">
+        1. Draw 2 cards for <strong>PAST</strong>, <strong>PRESENT</strong>, and <strong>FUTURE</strong> — choosing 1 each time on your own terms.<br>
+        2. Rejected cards enter the <strong>Shadow Realm</strong>, where 1 hidden card reveals your denied self.<br>
+        3. Roll <strong>2d6</strong> twice to draw from a second <strong>Handmade Deck</strong>, bridging your growth across time.
+      </div>
+    `;
+    return;
+  }
+
+  if (state.stage === "PAST" || state.stage === "PRESENT" || state.stage === "FUTURE") {
+    const stepNum = state.stage === "PAST" ? 1 : state.stage === "PRESENT" ? 2 : 3;
+    stepLabel.textContent = `STAGE ${stepNum} // YOUR ${state.stage}`;
+    dialogueText.innerHTML = `Deck shuffled. Top 2 cards drawn! Pick <strong>1 card</strong> that represents your <strong>${state.stage}</strong>. Don't worry about textbook meanings—simply let the pixel art and title call out to you. The other goes to the Shadow Realm.`;
+
+    const row = document.createElement('div');
+    row.className = 'draw-row';
+    state.drawnPair.forEach((card, i) => {
+      row.appendChild(createCardElement(card, {
+        selectable: true,
+        onClick: () => chooseFromPair(i)
+      }));
+    });
+    stageArea.appendChild(row);
+  }
+
+  else if (state.stage === "SHADOW_PICK") {
+    stepLabel.textContent = "STAGE 4 // THE SHADOW REALM";
+    dialogueText.innerHTML = `Your three rejected cards have been gathered and shuffled face-down in the <strong>Shadow Realm</strong>. Randomly pick one card below—this reveals your <strong>Shadow</strong>: a part of your own self that you have denied.`;
+
+    const row = document.createElement('div');
+    row.className = 'draw-row';
+    state.shadowPool.forEach((_, idx) => {
+      const back = document.createElement('div');
+      back.className = 'card-back';
+      back.innerHTML = `SHADOW<br>?<br>#${idx + 1}`;
+      back.onclick = () => pickShadowCard(idx);
+      row.appendChild(back);
+    });
+    stageArea.appendChild(row);
+  }
+
+  else if (state.stage === "DICE_1" || state.stage === "DICE_2") {
+    const isFirst = state.stage === "DICE_1";
+    stepLabel.textContent = isFirst ? "STAGE 5 // METAMORPHOSIS I" : "STAGE 6 // METAMORPHOSIS II";
+    dialogueText.innerHTML = isFirst
+      ? `Your Shadow is revealed: <strong>${state.chosenShadow.name}</strong>. Now we engage the second, completely <strong>Handmade Tarot Deck</strong>. Roll 2 dice to pick the Nth card connecting your <strong>Past → Present</strong>.`
+      : `You rolled <strong>${state.lastRoll.d1} + ${state.lastRoll.d2} = ${state.lastRoll.total}</strong> and drew <strong>${state.bridge1.name}</strong>! Now roll 2 dice again to bridge your <strong>Present → Future</strong>.`;
+
+    const rollBtn = document.createElement('button');
+    rollBtn.className = 'btn btn-secondary';
+    rollBtn.textContent = "🎲 ROLL 2D6";
+    rollBtn.onclick = rollTwoDice;
+    actionBar.appendChild(rollBtn);
+
+    const diceBox = document.createElement('div');
+    diceBox.className = 'dice-box';
+    diceBox.innerHTML = `
+      <div class="die">${state.lastRoll && !isFirst ? state.lastRoll.d1 : "?"}</div>
+      <div class="die">${state.lastRoll && !isFirst ? state.lastRoll.d2 : "?"}</div>
+    `;
+    stageArea.appendChild(diceBox);
+  }
+
+  else if (state.stage === "COMPLETE") {
+    stepLabel.textContent = "STAGE 7 // REFLECTION";
+    dialogueText.innerHTML = `Your spread is complete! Take a moment to reflect on the story your cards tell on your own terms. When you're ready, open <strong>The Guidebook</strong> to compare your intuition with traditional interpretations—remember, yours is just as valid.`;
+
+    const bookBtn = document.createElement('button');
+    bookBtn.className = 'btn';
+    bookBtn.textContent = "📖 OPEN THE GUIDEBOOK";
+    bookBtn.onclick = openGuidebook;
+    actionBar.appendChild(bookBtn);
+
+    stageArea.innerHTML = `
+      <div class="pixel-font" style="font-size:12px; color:var(--gold); text-align:center;">
+        ★ HAPPY BIRTHDAY, ${FRIEND_NAME}! ★
+      </div>
+      <div style="text-align:center; color:var(--cyan); max-width:620px;">
+        Click any card on your mat below or open <strong>The Guidebook</strong> to read its traditional lore and record your own personal reflection notes.
+      </div>
+    `;
+  }
+
+  renderMat();
+}
+
+function renderMat() {
+  const setSlot = (id, card, handmade = false) => {
+    const el = document.getElementById(id);
+    el.innerHTML = "";
+    if (!card) {
+      el.innerHTML = `<div class="empty-slot ${handmade ? 'small' : ''}">${handmade ? 'HANDMADE<br>DECK' : 'EMPTY'}</div>`;
+      return;
+    }
+    el.appendChild(createCardElement(card, {
+      compact: handmade,
+      handmade,
+      selectable: true,
+      onClick: () => openSingleCardModal(card, id, handmade)
+    }));
+  };
+
+  setSlot('slotPast', state.past, false);
+  setSlot('slotBridge1', state.bridge1, true);
+  setSlot('slotPresent', state.present, false);
+  setSlot('slotBridge2', state.bridge2, true);
+  setSlot('slotFuture', state.future, false);
+
+  const shadowZone = document.getElementById('shadowZone');
+  shadowZone.innerHTML = "";
+  if (state.chosenShadow) {
+    const lbl = document.createElement('div');
+    lbl.className = 'pixel-font';
+    lbl.style.cssText = 'font-size:8px; color:#e0aaff; text-align:center;';
+    lbl.textContent = 'DENIED SELF';
+    shadowZone.appendChild(lbl);
+    shadowZone.appendChild(createCardElement(state.chosenShadow, {
+      shadow: true,
+      selectable: true,
+      onClick: () => openSingleCardModal(state.chosenShadow, 'SHADOW', false)
+    }));
+  } else if (state.shadowPool.length > 0) {
+    shadowZone.innerHTML = `<div style="color:#c77dff; text-align:center;">${state.shadowPool.length} rejected card(s) waiting in the dark...</div>`;
+  } else {
+    shadowZone.innerHTML = `<div style="color:var(--muted); font-size:17px; text-align:center;">Rejected cards gather here...</div>`;
+  }
+}
+
+// ==========================================
+// 5. GUIDEBOOK & 78-CARD COMPENDIUM MODALS
+// ==========================================
+function openGuidebook() {
+  AudioEngine.click();
+  document.getElementById('modalTitle').textContent = "THE BOOK OF INTERPRETATIONS";
+  const body = document.getElementById('modalBody');
+  body.innerHTML = "";
+
+  const entries = [
+    { role: "1. YOUR PAST (Chosen)", card: state.past, handmade: false },
+    { role: "2. GROWTH: PAST → PRESENT (Handmade Deck)", card: state.bridge1, handmade: true },
+    { role: "3. YOUR PRESENT (Chosen)", card: state.present, handmade: false },
+    { role: "4. GROWTH: PRESENT → FUTURE (Handmade Deck)", card: state.bridge2, handmade: true },
+    { role: "5. YOUR FUTURE (Chosen)", card: state.future, handmade: false },
+    { role: "6. YOUR SHADOW (Denied Self)", card: state.chosenShadow, handmade: false }
+  ];
+
+  entries.forEach(item => {
+    if (!item.card) return;
+    const row = document.createElement('div');
+    row.className = 'guide-entry';
+    row.appendChild(createCardElement(item.card, { compact: true, handmade: item.handmade }));
+
+    const info = document.createElement('div');
+    info.className = 'guide-info';
+    info.style.flex = '1';
+    info.innerHTML = `
+      <div class="guide-role">${item.role}</div>
+      <h4>${item.card.num} — ${item.card.name}</h4>
+      <div><strong>Traditional Lore:</strong> ${item.card.meaning}</div>
+    `;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'note-input';
+    input.placeholder = 'Write your own interpretation here...';
+    input.value = state.notes[item.role] || '';
+    input.oninput = (e) => { state.notes[item.role] = e.target.value; };
+    info.appendChild(input);
+
+    row.appendChild(info);
+    body.appendChild(row);
+  });
+
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function openSingleCardModal(card, slotName, handmade) {
+  AudioEngine.click();
+  document.getElementById('modalTitle').textContent = `${card.name}`;
+  const body = document.getElementById('modalBody');
+  body.innerHTML = "";
+
+  const row = document.createElement('div');
+  row.className = 'guide-entry';
+  row.appendChild(createCardElement(card, { handmade }));
+
+  const info = document.createElement('div');
+  info.className = 'guide-info';
+  info.innerHTML = `
+    <div class="guide-role">${handmade ? "HANDMADE TRANSFORMATION DECK" : "STANDARD DECK"}</div>
+    <h4>${card.num} — ${card.name}</h4>
+    <p>${card.meaning}</p>
+    <p style="color:var(--cyan);">Remember: What the art and title evoke for you is just as valid as the book.</p>
+  `;
+  row.appendChild(info);
+  body.appendChild(row);
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function openCompendium() {
+  AudioEngine.click();
+  document.getElementById('modalTitle').textContent = "ALL 78 PIXEL TAROT CARDS";
+  const body = document.getElementById('modalBody');
+  body.innerHTML = `<div style="color:var(--muted);">Click any card to inspect its pixel art and traditional meaning.</div>`;
+
+  const grid = document.createElement('div');
+  grid.className = 'compendium-grid';
+  ALL_78_CARDS.forEach(card => {
+    grid.appendChild(createCardElement(card, {
+      compact: true,
+      selectable: true,
+      onClick: () => openSingleCardModal(card, 'COMPENDIUM', false)
+    }));
+  });
+  body.appendChild(grid);
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function closeModal() {
+  AudioEngine.click();
+  document.getElementById('modalBackdrop').classList.remove('open');
+}
+
+// Initialize on load
+resetGame();
+</script>
+</body>
+</html>
